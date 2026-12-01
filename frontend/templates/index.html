@@ -1,0 +1,1082 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#174e3c">
+  <meta name="description" content="Explore site suitability in Thyolo District, Malawi.">
+  <title>Thyolo SiteFinder</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap');
+
+    :root {
+      font-family: 'DM Sans', sans-serif;
+      color: #253c34;
+      background: #f0f2ed;
+      --green: #174e3c;
+      --green-dark: #103d2e;
+      --muted: #63716a;
+      --line: #e5e9e2;
+      --panel-bg: #fffefa;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-size: 14px; }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid #28745b;
+      outline-offset: 2px;
+    }
+    button:disabled { cursor: not-allowed; color: #68746e; background: #f3f5f0; }
+
+    .workspace { display: flex; height: 100dvh; overflow: hidden; }
+    .panel {
+      width: 340px;
+      flex: 0 0 340px;
+      overflow-y: auto;
+      background: var(--panel-bg);
+      border-right: 1px solid #dbe1d6;
+      z-index: 2;
+    }
+    .section { padding: 20px 24px; border-bottom: 1px solid var(--line); }
+    .brand { padding-top: 28px; }
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: 1.5px;
+    }
+    h1 { font-size: 26px; letter-spacing: -1px; margin: 12px 0 6px; font-weight: 700; }
+    h1 > span:first-child { font-weight: 450; }
+    .brand-dot { color: #758e40; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 14px; }
+    #stats {
+      margin: 18px 0 0;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #59665d;
+    }
+    .status-dot {
+      display: inline-block;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #72915a;
+      flex-shrink: 0;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    h2 { font-size: 14px; font-weight: 650; margin: 0; }
+    .step { font-size: 12px; color: #6c776f; }
+
+    .segmented {
+      display: flex;
+      padding: 4px;
+      gap: 4px;
+      background: #eff1eb;
+      border: 1px solid #e6e9e1;
+      border-radius: 8px;
+    }
+    .segmented button {
+      flex: 1;
+      min-height: 40px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: #5b685f;
+      font-weight: 500;
+    }
+    .segmented button[aria-pressed="true"] {
+      background: var(--green);
+      color: #fff;
+    }
+    #note { color: #627066; margin: 12px 0 0; font-size: 13px; line-height: 1.55; }
+
+    summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 40px;
+      cursor: pointer;
+      list-style: none;
+      font-weight: 600;
+    }
+    summary::-webkit-details-marker { display: none; }
+    .summary-meta { margin-left: 8px; font-weight: 400; color: #647167; font-size: 12px; }
+    .chevron {
+      width: 7px;
+      height: 7px;
+      border-bottom: 1.5px solid #637166;
+      border-right: 1.5px solid #637166;
+      transform: rotate(45deg);
+      margin-right: 4px;
+    }
+    details[open] > summary .chevron { transform: rotate(225deg); }
+
+    #params {
+      margin-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .param-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 8px;
+      border: 1px solid #e2e7dc;
+      border-radius: 6px;
+      background: #f8faf5;
+    }
+    .param-card label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #253c34;
+      line-height: 1.3;
+    }
+    .param-num {
+      width: 100%;
+      min-height: 34px;
+      padding: 4px 8px;
+      border: 1px solid #c9d3c2;
+      border-radius: 5px;
+      background: var(--panel-bg);
+      color: var(--green);
+      font-weight: 600;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .minimum { margin-top: 16px; }
+    .minimum label { display: flex; align-items: center; justify-content: space-between; font-weight: 500; }
+    #minScore {
+      width: 100%;
+      min-height: 40px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border: 1px solid #c9d3c2;
+      border-radius: 6px;
+      background: var(--panel-bg);
+      color: var(--green);
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    #minOut { background: #edf1e8; padding: 4px 8px; border-radius: 4px; font-size: 13px; }
+    #minOut span { color: #63715f; font-weight: 400; font-size: 12px; }
+
+    .actions { display: grid; gap: 8px; }
+    .actions button, .save-button {
+      min-height: 46px;
+      width: 100%;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      text-align: left;
+    }
+    .primary {
+      border: 1px solid var(--green);
+      background: var(--green);
+      color: #fff;
+      font-weight: 550;
+    }
+    .primary:hover { background: var(--green-dark); }
+    .arrow { margin-left: auto; font-size: 18px; }
+    .secondary {
+      background: var(--panel-bg);
+      border: 1px solid #dce2d6;
+      color: #405346;
+      font-size: 13px;
+    }
+    .secondary:not(:disabled):hover { background: #f0f3eb; }
+    small { display: block; color: #65715f; font-size: 11px; margin-top: 2px; }
+
+    .risk-controls {
+      display: grid;
+      gap: 8px;
+      padding: 10px 12px;
+      border: 1px solid #dce2d6;
+      border-radius: 6px;
+      background: #f8faf5;
+    }
+    .risk-controls label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #405346;
+    }
+    #riverBufSelect {
+      width: 100%;
+      min-height: 38px;
+      padding: 6px 10px;
+      border: 1px solid #c9d3c2;
+      border-radius: 6px;
+      background: var(--panel-bg);
+      color: var(--green);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .badge {
+      font-size: 11px;
+      color: #426246;
+      background: #edf2e7;
+      border-radius: 4px;
+      padding: 3px 7px;
+      letter-spacing: 0.5px;
+    }
+    #result { margin: 0; font-size: 13px; color: #536056; line-height: 1.5; }
+    .legend { display: flex; gap: 18px; margin-top: 14px; }
+    .legend span { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #5d695c; }
+    .legend i { display: inline-block; width: 18px; height: 7px; border-radius: 2px; }
+    .low { background: #d7dfb5; }
+    .medium { background: #88a76d; }
+    .high { background: #245a40; }
+
+    .fold { padding-top: 10px; padding-bottom: 10px; }
+    .count {
+      margin-left: 8px;
+      background: #eef1e9;
+      border: 1px solid #e4e8dc;
+      border-radius: 4px;
+      font-size: 12px;
+      padding: 1px 6px;
+      font-weight: 500;
+      color: #596750;
+    }
+    .empty { font-size: 13px; color: #6a7567; margin: 6px 0 8px; }
+    ol:empty, ul:empty { display: none; }
+    #top, #saved { padding-left: 20px; margin: 6px 0 8px; }
+    #top li button, #saved li button {
+      border: 0;
+      background: none;
+      padding: 4px 0;
+      color: var(--green);
+      text-align: left;
+      text-decoration: underline;
+    }
+    .saved-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .del-btn {
+      border: 1px solid #dce2d6;
+      background: #fffefa;
+      color: #6b4238;
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 11px;
+    }
+    .result-table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 12px; }
+    .result-table td { border-bottom: 1px solid var(--line); padding: 5px 0; }
+    .result-table td + td { text-align: right; font-weight: 600; }
+    .save-button { justify-content: center; min-height: 40px; }
+    .rank {
+      display: block;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      border-radius: 50%;
+      background: var(--green);
+      color: #fff;
+      text-align: center;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .map-workspace { flex: 1; min-width: 0; position: relative; background: #eef1e9; }
+    #map { position: absolute; inset: 0; z-index: 0; }
+    .map-location {
+      position: absolute;
+      left: 24px;
+      bottom: 14px;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fffefbf5;
+      border: 1px solid #dfe5d9;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 3px 12px #35482b12;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .map-location.dragging {
+      cursor: grabbing;
+      box-shadow: 0 8px 22px #35482b24;
+    }
+    .map-location strong { display: block; font-size: 13px; }
+    .map-location span { display: block; font-size: 12px; color: #63705f; }
+    .country-code {
+      margin-left: 8px;
+      padding-left: 12px;
+      border-left: 1px solid #e1e6d9;
+      font-weight: 600;
+      color: #5d6c55;
+    }
+
+    .side-panels {
+      position: fixed;
+      top: 24px;
+      right: 24px;
+      width: 265px;
+      max-height: calc(100dvh - 48px);
+      display: flex;
+      flex-direction: column;
+      background: #fffefaf8;
+      border: 1px solid #cfd8c8;
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(23, 59, 37, 0.14);
+      overflow: hidden;
+      z-index: 1000;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+    }
+    .side-panels.dragging {
+      cursor: grabbing;
+      box-shadow: 0 16px 36px rgba(23, 59, 37, 0.24);
+    }
+    .side-panels summary,
+    .side-panels label,
+    .side-panels button,
+    .side-panels input {
+      cursor: pointer;
+    }
+    .dock-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--green);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .dock-toggle {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border-radius: 5px;
+      width: 24px;
+      height: 24px;
+      line-height: 20px;
+      padding: 0;
+    }
+    .side-panels.collapsed .dock-body { display: none; }
+    .dock-body { overflow-y: auto; }
+    .side-panels summary {
+      min-height: 36px;
+      padding: 0 12px;
+      background: #f0f3eb;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .control-content { padding: 6px 12px 10px; }
+    .control-content label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 28px;
+      font-size: 13px;
+    }
+    .control-content input { width: 15px; height: 15px; accent-color: var(--green); }
+
+    @media (max-width: 799px) {
+      .workspace { flex-direction: column; height: auto; min-height: 100dvh; overflow: visible; }
+      .panel { width: 100%; flex: none; overflow: visible; }
+      .map-workspace { flex: none; min-height: 520px; width: 100%; }
+      .side-panels { width: 240px; top: 16px; right: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace">
+    <aside class="panel" aria-label="Site suitability analysis">
+      <header class="brand section">
+        <div class="eyebrow"><span aria-hidden="true">◈</span> LAND &amp; LOCATION</div>
+        <h1>Thyolo <span>SiteFinder</span><span class="brand-dot">.</span></h1>
+        <p class="subtitle">Hospital, tea &amp; housing site suitability.</p>
+        <p id="stats"><span class="status-dot"></span>Loading database stats…</p>
+      </header>
+
+      <section class="section" aria-labelledby="analysis-heading">
+        <div class="section-heading">
+          <h2 id="analysis-heading">Analysis type</h2>
+          <span class="step">01</span>
+        </div>
+        <div class="segmented" role="group" aria-label="Analysis type">
+          <button type="button" data-use="hospital" aria-pressed="true">Hospital</button>
+          <button type="button" data-use="tea" aria-pressed="false">Tea</button>
+          <button type="button" data-use="housing" aria-pressed="false">Housing</button>
+        </div>
+        <p id="note"></p>
+      </section>
+
+      <section class="section" aria-label="Analysis criteria">
+        <details class="criteria" open>
+          <summary><span>Criteria <span class="summary-meta">0 = off</span></span><span class="chevron" aria-hidden="true"></span></summary>
+          <div id="params"></div>
+        </details>
+        <div class="minimum">
+          <label for="minScore">Minimum score <output id="minOut" for="minScore">0<span> / 100</span></output></label>
+          <input type="number" id="minScore" step="any" value="0">
+        </div>
+      </section>
+
+      <section class="section actions" aria-label="Analysis actions">
+        <button type="button" id="run" class="primary">
+          <span aria-hidden="true">▷</span> Run analysis <span class="arrow" aria-hidden="true">→</span>
+        </button>
+        <button type="button" id="area" class="secondary">
+          <span aria-hidden="true">▱</span>
+          <span>Suitable area only <small>(river, road, health &amp; tea buffer difference)</small></span>
+        </button>
+        <div class="risk-controls">
+          <label for="riverBufSelect">River buffer distance (m)</label>
+          <select id="riverBufSelect">
+            <option value="50">50 m</option>
+            <option value="100">100 m</option>
+            <option value="150">150 m</option>
+            <option value="200" selected>200 m</option>
+            <option value="300">300 m</option>
+            <option value="500">500 m</option>
+            <option value="1000">1,000 m</option>
+            <option value="2000">2,000 m</option>
+          </select>
+          <button type="button" id="risk" class="secondary">
+            <span aria-hidden="true">⌂</span>
+            <span>Houses inside river buffer</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="result-heading">
+        <div class="section-heading">
+          <h2 id="result-heading">Result</h2>
+          <span class="badge" id="badge">READY</span>
+        </div>
+        <p id="result" role="status">Choose an analysis mode and run it to inspect suitable cells.</p>
+        <div class="legend" aria-label="Suitability: low, medium, high">
+          <span><i class="low"></i>Low</span>
+          <span><i class="medium"></i>Medium</span>
+          <span><i class="high"></i>High</span>
+        </div>
+      </section>
+
+      <details class="section fold" id="topDetails">
+        <summary><span>Top 5 sites <span class="count" id="topCount">0</span></span><span class="chevron" aria-hidden="true"></span></summary>
+        <ol id="top"></ol>
+        <p class="empty" id="topEmpty">Top sites at least 2 km apart appear after running suitability.</p>
+      </details>
+
+      <details class="section fold" id="infoDetails" open>
+        <summary><span>Selected location</span><span class="chevron" aria-hidden="true"></span></summary>
+        <div id="info"><p class="empty">Click anywhere on the map to inspect grid metrics.</p></div>
+      </details>
+
+      <details class="section fold" id="savedDetails">
+        <summary><span>Saved sites <span class="count" id="savedCount">0</span></span><span class="chevron" aria-hidden="true"></span></summary>
+        <ul id="saved"></ul>
+        <p class="empty" id="savedEmpty">No saved sites yet.</p>
+      </details>
+    </aside>
+
+    <section class="map-workspace" aria-label="Map workspace">
+      <div id="map" aria-label="Map of Thyolo District"></div>
+      <div class="map-location" id="locationCard" title="Drag to move">
+        <span aria-hidden="true">⌖</span>
+        <div>
+          <strong>Thyolo District</strong>
+          <span>Southern Region, Malawi</span>
+        </div>
+        <span class="country-code">MW</span>
+      </div>
+    </section>
+
+    <aside class="side-panels" id="layersDock" aria-label="Map layers" title="Drag panel to move">
+      <div class="dock-header" id="dockDragHandle">
+        <span>⋮⋮ Map Layers</span>
+        <button type="button" class="dock-toggle" id="dockMinimize" aria-expanded="true" title="Collapse or expand">−</button>
+      </div>
+      <div class="dock-body">
+        <details class="map-control" open>
+          <summary><span>▦ Basemap</span><span class="chevron" aria-hidden="true"></span></summary>
+          <div class="control-content">
+            <label><input type="radio" name="basemap" value="none" checked> Plain</label>
+            <label><input type="radio" name="basemap" value="osm"> OpenStreetMap</label>
+            <label><input type="radio" name="basemap" value="satellite"> Satellite</label>
+          </div>
+        </details>
+        <details class="map-control" open>
+          <summary><span>▱ Layers</span><span class="chevron" aria-hidden="true"></span></summary>
+          <div class="control-content">
+            <label><input type="checkbox" data-layer="boundary" checked> District boundary</label>
+            <label><input type="checkbox" data-layer="rivers"> Rivers</label>
+            <label><input type="checkbox" data-layer="roads"> Roads</label>
+            <label><input type="checkbox" data-layer="facilities"> Facilities (red = health)</label>
+            <label><input type="checkbox" data-layer="tea_estates"> Tea estates</label>
+            <label><input type="checkbox" data-layer="houses"> Houses (capped)</label>
+          </div>
+        </details>
+        <details class="map-control" open>
+          <summary><span>◈ Results</span><span class="chevron" aria-hidden="true"></span></summary>
+          <div class="control-content">
+            <label><input type="checkbox" data-layer="results" checked> Suitability / analysis</label>
+            <label><input type="checkbox" data-layer="risk" checked> Houses in river buffer</label>
+          </div>
+        </details>
+      </div>
+    </aside>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const NOTES = {
+      hospital: "Excludes road, river, health facility, and tea estate buffer zones with slope limits; set buffers to 0 or slope to -1 to turn off.",
+      tea: "Excludes road and river buffer zones with elevation and slope controls; set buffers to 0 or slope to -1 to turn off.",
+      housing: "Set back from rivers, with slope, road, health facility, and optional tea estate controls; set buffers to 0 or slope to -1 to turn off."
+    };
+
+    const STYLES = {
+      boundary: { color: "#111827", weight: 2, fill: false },
+      tea_estates: { color: "#065f46", weight: 1, fillColor: "#10b981", fillOpacity: 0.25 },
+      roads: { color: "#6b4f2a", weight: 1.2 },
+      rivers: { color: "#1d4ed8", weight: 1.5 },
+      houses: { color: "#92400e", weight: 1, fillColor: "#f59e0b", fillOpacity: 0.7 }
+    };
+
+    const FACILITY_COLORS = {
+      health: "#dc2626",
+      school: "#2563eb",
+      other: "#64748b"
+    };
+
+    let use = "hospital";
+    let paramsByUse = {};
+    let picked = null;
+    const overlays = {};
+    const rankMarkers = L.layerGroup();
+    const savedMarkers = L.layerGroup();
+    const riskMarkers = L.layerGroup();
+
+    const map = L.map("map", { center: [-16.07, 35.13], zoom: 11 });
+    map.createPane("cells").style.zIndex = 410;
+    map.createPane("lines").style.zIndex = 420;
+    map.createPane("points").style.zIndex = 430;
+    map.createPane("riskPane").style.zIndex = 460;
+
+    const renderers = {
+      cells: L.canvas({ pane: "cells" }),
+      lines: L.canvas({ pane: "lines" }),
+      points: L.canvas({ pane: "points" }),
+      risk: L.canvas({ pane: "riskPane" })
+    };
+
+    const basemaps = {
+      none: L.layerGroup(),
+      osm: L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }),
+      satellite: L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "Tiles &copy; Esri"
+      })
+    };
+
+    let activeBasemap = basemaps.none.addTo(map);
+    const resultLayer = L.geoJSON(null, { pane: "cells", renderer: renderers.cells }).addTo(map);
+    rankMarkers.addTo(map);
+    savedMarkers.addTo(map);
+    riskMarkers.addTo(map);
+    overlays.results = resultLayer;
+    overlays.risk = riskMarkers;
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+      }[c]));
+    }
+
+    function fmt(v, digits = 1) {
+      if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+      return Number(v).toLocaleString(undefined, {
+        minimumFractionDigits: digits,
+        maximumFractionDigits: digits
+      });
+    }
+
+    async function api(url, opts) {
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+      return data;
+    }
+
+    function renderParams() {
+      const container = document.getElementById("params");
+      const list = paramsByUse[use] || [];
+      container.innerHTML = "";
+
+      list.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = "param-card";
+
+        const label = document.createElement("label");
+        const inputId = `p_${use}_${p.name}_${idx}`;
+        label.htmlFor = inputId;
+        label.textContent = p.label;
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.id = inputId;
+        input.className = "param-num";
+        input.dataset.param = p.name;
+        input.dataset.defaultValue = "0";
+        input.step = "any";
+        input.value = "0";
+
+        card.append(label, input);
+        container.append(card);
+      });
+    }
+
+    function getMinScore() {
+      const box = document.getElementById("minScore");
+      const raw = box.value.trim();
+      const v = Number(raw);
+      const val = raw !== "" && Number.isFinite(v) ? v : 0;
+      document.getElementById("minOut").innerHTML = `${val}<span> / 100</span>`;
+      return val;
+    }
+
+    function buildQuery() {
+      const qs = new URLSearchParams();
+      for (const el of document.querySelectorAll("#params input[data-param]")) {
+        const raw = el.value.trim();
+        const val = Number(raw);
+        const safe = raw !== "" && Number.isFinite(val) ? val : 0;
+        qs.set(el.dataset.param, String(safe));
+      }
+      qs.set("min_score", String(getMinScore()));
+      return qs.toString();
+    }
+
+    function scoreColor(score) {
+      const s = Number(score) || 0;
+      if (s >= 75) return "#245a40";
+      if (s >= 60) return "#88a76d";
+      return "#d7dfb5";
+    }
+
+    function setResultOverlay(geoJson, styleFn, badgeText, summaryText) {
+      resultLayer.clearLayers();
+      rankMarkers.clearLayers();
+      riskMarkers.clearLayers();
+      if (geoJson) {
+        resultLayer.addData(geoJson);
+        if (styleFn) resultLayer.setStyle(styleFn);
+      }
+      const resToggle = document.querySelector('input[data-layer="results"]');
+      if (resToggle && resToggle.checked && !map.hasLayer(resultLayer)) {
+        resultLayer.addTo(map);
+      }
+      document.getElementById("badge").textContent = badgeText;
+      document.getElementById("result").textContent = summaryText;
+    }
+
+    async function runSuitability() {
+      const qs = buildQuery();
+      document.getElementById("badge").textContent = "RUNNING";
+      const data = await api(`/api/suitability/${use}?${qs}`);
+
+      setResultOverlay(
+        data.cells,
+        (f) => ({
+          color: scoreColor(f.properties?.score),
+          weight: 0.4,
+          fillColor: scoreColor(f.properties?.score),
+          fillOpacity: 0.65
+        }),
+        "SUITABILITY",
+        `${data.eligible_cells.toLocaleString()} suitable cells (${fmt(data.area_km2, 2)} km²).`
+      );
+
+      const topList = document.getElementById("top");
+      const topEmpty = document.getElementById("topEmpty");
+      topList.innerHTML = "";
+      const sites = data.top || [];
+      document.getElementById("topCount").textContent = String(sites.length);
+      topEmpty.hidden = sites.length > 0;
+
+      sites.forEach((item, idx) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `#${idx + 1} · Score ${fmt(item.score, 2)} (${item.houses_1km} houses / 1 km)`;
+        btn.addEventListener("click", () => {
+          map.setView([item.lat, item.lon], 14);
+          inspectAt(item.lat, item.lon);
+        });
+        li.append(btn);
+        topList.append(li);
+
+        const icon = L.divIcon({
+          className: "",
+          html: `<b class="rank">${idx + 1}</b>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11]
+        });
+        L.marker([item.lat, item.lon], { icon })
+          .bindTooltip(`Rank #${idx + 1}: Score ${fmt(item.score, 2)}`)
+          .addTo(rankMarkers);
+      });
+
+      if (sites.length) document.getElementById("topDetails").open = true;
+    }
+
+    async function runSuitableArea() {
+      const qs = buildQuery();
+      document.getElementById("badge").textContent = "BUFFERING";
+      const data = await api(`/api/suitable-area/${use}?${qs}`);
+      setResultOverlay(
+        data.area,
+        () => ({ color: "#174e3c", weight: 1.5, fillColor: "#2d7a5e", fillOpacity: 0.45 }),
+        "NET AREA",
+        `Net suitable area after buffer exclusions: ${fmt(data.area_km2, 2)} km².`
+      );
+    }
+
+    async function runHousesAtRisk() {
+      const selectEl = document.getElementById("riverBufSelect");
+      const buf = Number(selectEl?.value) || 200;
+
+      resultLayer.clearLayers();
+      rankMarkers.clearLayers();
+      riskMarkers.clearLayers();
+
+      document.getElementById("badge").textContent = "RISK CHECK";
+      const data = await api(`/api/houses-at-risk?river_buf=${encodeURIComponent(buf)}`);
+
+      const riskGeoJson = L.geoJSON(data.points || { type: "FeatureCollection", features: [] }, {
+        pane: "riskPane",
+        renderer: renderers.risk,
+        pointToLayer: (feat, latlng) => L.circleMarker(latlng, {
+          pane: "riskPane",
+          renderer: renderers.risk,
+          radius: 3.5,
+          color: "#991b1b",
+          weight: 1,
+          fillColor: "#ef4444",
+          fillOpacity: 0.85
+        })
+      });
+      riskGeoJson.addTo(riskMarkers);
+
+      const riskToggle = document.querySelector('input[data-layer="risk"]');
+      if (riskToggle) riskToggle.checked = true;
+      if (!map.hasLayer(riskMarkers)) {
+        riskMarkers.addTo(map);
+      }
+
+      document.getElementById("badge").textContent = "AT RISK";
+      document.getElementById("result").textContent =
+        `${Number(data.at_risk ?? 0).toLocaleString()} of ${Number(data.total ?? 0).toLocaleString()} houses within ${buf} m of rivers (showing up to ${Number(data.shown ?? 0).toLocaleString()}).`;
+    }
+
+    async function inspectAt(lat, lon) {
+      const qs = buildQuery();
+      const d = await api(`/api/inspect/${use}?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&${qs}`);
+      picked = { lat, lon, score: d.score ?? 0, use_type: use };
+
+      document.getElementById("info").innerHTML = `
+        <table class="result-table">
+          <tr><td>Eligible</td><td>${d.eligible ? "Yes" : "No"}</td></tr>
+          <tr><td>Score</td><td>${fmt(d.score, 2)}</td></tr>
+          <tr><td>Elevation</td><td>${fmt(d.elev_m, 1)} m</td></tr>
+          <tr><td>Slope</td><td>${fmt(d.slope_deg, 1)}°</td></tr>
+          <tr><td>River distance</td><td>${fmt(d.river_dist_m, 0)} m</td></tr>
+          <tr><td>Road distance</td><td>${fmt(d.road_dist_m, 0)} m</td></tr>
+          <tr><td>Health facility dist.</td><td>${fmt(d.health_dist_m, 0)} m</td></tr>
+          <tr><td>Houses in cell</td><td>${Number(d.houses_in ?? 0).toLocaleString()}</td></tr>
+          <tr><td>Houses within 1 km</td><td>${Number(d.houses_1km ?? 0).toLocaleString()}</td></tr>
+          <tr><td>In tea estate</td><td>${d.in_tea ? "Yes" : "No"}</td></tr>
+        </table>
+        <button type="button" id="saveSiteBtn" class="secondary save-button">Save this location</button>
+      `;
+      document.getElementById("infoDetails").open = true;
+
+      document.getElementById("saveSiteBtn").addEventListener("click", async () => {
+        const defaultName = `${use[0].toUpperCase() + use.slice(1)} (${lat.toFixed(4)}, ${lon.toFixed(4)})`;
+        const name = window.prompt("Name for this site:", defaultName);
+        if (!name || !name.trim()) return;
+        await api("/api/sites", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: name.trim(),
+            use_type: picked.use_type,
+            score: picked.score,
+            lat: picked.lat,
+            lon: picked.lon
+          })
+        });
+        await loadSites();
+      });
+    }
+
+    async function loadSites() {
+      savedMarkers.clearLayers();
+      const listEl = document.getElementById("saved");
+      const emptyEl = document.getElementById("savedEmpty");
+      listEl.innerHTML = "";
+
+      const rows = await api("/api/sites");
+      document.getElementById("savedCount").textContent = String(rows.length);
+      emptyEl.hidden = rows.length > 0;
+
+      for (const s of rows) {
+        const li = document.createElement("li");
+        li.className = "saved-row";
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = `${s.name} [${s.use_type} · ${fmt(s.score, 1)}]`;
+        btn.addEventListener("click", () => {
+          map.setView([s.lat, s.lon], 14);
+          inspectAt(s.lat, s.lon);
+        });
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.className = "del-btn";
+        del.textContent = "Remove";
+        del.addEventListener("click", async () => {
+          await api(`/api/sites/${s.id}`, { method: "DELETE" });
+          await loadSites();
+        });
+
+        li.append(btn, del);
+        listEl.append(li);
+
+        L.circleMarker([s.lat, s.lon], {
+          radius: 6,
+          color: "#fff",
+          weight: 1.5,
+          fillColor: "#7c3aed",
+          fillOpacity: 0.95
+        })
+          .bindTooltip(`${esc(s.name)} (${esc(s.use_type)})`)
+          .addTo(savedMarkers);
+      }
+    }
+
+    async function loadLayer(name) {
+      if (overlays[name]) return overlays[name];
+      const data = await api(`/api/layer/${encodeURIComponent(name)}`);
+      const isPoint = name === "facilities";
+      const pane = isPoint ? "points" : "lines";
+      const renderer = isPoint ? renderers.points : renderers.lines;
+
+      const layer = L.geoJSON(data, {
+        pane,
+        renderer,
+        interactive: name === "facilities",
+        style: () => STYLES[name] || { color: "#334155", weight: 1 },
+        pointToLayer: (feat, latlng) => {
+          if (name === "houses") {
+            return L.circleMarker(latlng, {
+              pane: "points",
+              renderer: renderers.points,
+              radius: 2.5,
+              color: "#92400e",
+              weight: 1,
+              fillColor: "#f59e0b",
+              fillOpacity: 0.7
+            });
+          }
+          const kind = feat.properties?.kind || "other";
+          return L.circleMarker(latlng, {
+            pane: "points",
+            renderer: renderers.points,
+            radius: 5,
+            color: "#fff",
+            weight: 1,
+            fillColor: FACILITY_COLORS[kind] || FACILITY_COLORS.other,
+            fillOpacity: 1
+          });
+        },
+        onEachFeature: (feat, l) => {
+          if (name === "facilities") {
+            const p = feat.properties || {};
+            l.bindTooltip(`${esc(p.name || "Facility")} (${esc(p.kind || "other")})`);
+          }
+        }
+      });
+
+      overlays[name] = layer;
+      const box = document.querySelector(`input[data-layer="${name}"]`);
+      if (box && box.checked) layer.addTo(map);
+      if (name === "boundary" && layer.getBounds && layer.getBounds().isValid()) {
+        map.fitBounds(layer.getBounds());
+      }
+      return layer;
+    }
+
+    function wireControls() {
+      document.querySelectorAll(".segmented button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          use = btn.dataset.use;
+          document.querySelectorAll(".segmented button").forEach((b) => {
+            b.setAttribute("aria-pressed", String(b === btn));
+          });
+          document.getElementById("note").textContent = NOTES[use] || "";
+          renderParams();
+        });
+      });
+
+      document.getElementById("minScore").addEventListener("input", getMinScore);
+      document.getElementById("run").addEventListener("click", () => runSuitability().catch((e) => alert(e.message)));
+      document.getElementById("area").addEventListener("click", () => runSuitableArea().catch((e) => alert(e.message)));
+      document.getElementById("risk").addEventListener("click", () => runHousesAtRisk().catch((e) => alert(e.message)));
+
+      map.on("click", (e) => {
+        inspectAt(e.latlng.lat, e.latlng.lng).catch((err) => alert(err.message));
+      });
+
+      document.querySelectorAll('input[name="basemap"]').forEach((radio) => {
+        radio.addEventListener("change", () => {
+          if (activeBasemap && map.hasLayer(activeBasemap)) map.removeLayer(activeBasemap);
+          activeBasemap = basemaps[radio.value] || basemaps.none;
+          if (activeBasemap) activeBasemap.addTo(map);
+        });
+      });
+
+      document.querySelectorAll('input[data-layer]').forEach((box) => {
+        box.addEventListener("change", async () => {
+          const name = box.dataset.layer;
+          const layer = await loadLayer(name);
+          if (!layer) return;
+          if (box.checked) layer.addTo(map);
+          else map.removeLayer(layer);
+        });
+      });
+
+      const dock = document.getElementById("layersDock");
+      const minBtn = document.getElementById("dockMinimize");
+      minBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const collapsed = dock.classList.toggle("collapsed");
+        minBtn.textContent = collapsed ? "+" : "−";
+        minBtn.setAttribute("aria-expanded", String(!collapsed));
+      });
+
+      const locCard = document.getElementById("locationCard");
+      const mapWorkspace = locCard ? locCard.parentElement : null;
+      if (locCard && mapWorkspace) {
+        let locDrag = null;
+        locCard.addEventListener("pointerdown", (e) => {
+          const cardRect = locCard.getBoundingClientRect();
+          locDrag = {
+            dx: e.clientX - cardRect.left,
+            dy: e.clientY - cardRect.top
+          };
+          locCard.classList.add("dragging");
+          locCard.setPointerCapture(e.pointerId);
+        });
+        locCard.addEventListener("pointermove", (e) => {
+          if (!locDrag) return;
+          const areaRect = mapWorkspace.getBoundingClientRect();
+          const maxX = Math.max(8, areaRect.width - locCard.offsetWidth - 8);
+          const maxY = Math.max(8, areaRect.height - locCard.offsetHeight - 8);
+          const x = Math.min(maxX, Math.max(8, e.clientX - areaRect.left - locDrag.dx));
+          const y = Math.min(maxY, Math.max(8, e.clientY - areaRect.top - locDrag.dy));
+          locCard.style.left = `${x}px`;
+          locCard.style.top = `${y}px`;
+          locCard.style.bottom = "auto";
+          locCard.style.right = "auto";
+        });
+        const stopLocDrag = () => {
+          if (!locDrag) return;
+          locDrag = null;
+          locCard.classList.remove("dragging");
+        };
+        locCard.addEventListener("pointerup", stopLocDrag);
+        locCard.addEventListener("pointercancel", stopLocDrag);
+      }
+
+      let dockDrag = null;
+      dock.addEventListener("pointerdown", (e) => {
+        if (e.target.closest("button, input, summary, label")) return;
+        const rect = dock.getBoundingClientRect();
+        dockDrag = {
+          dx: e.clientX - rect.left,
+          dy: e.clientY - rect.top,
+          pointerId: e.pointerId
+        };
+        dock.classList.add("dragging");
+        dock.setPointerCapture(e.pointerId);
+      });
+      dock.addEventListener("pointermove", (e) => {
+        if (!dockDrag || e.pointerId !== dockDrag.pointerId) return;
+        const maxX = Math.max(8, window.innerWidth - dock.offsetWidth - 8);
+        const maxY = Math.max(8, window.innerHeight - dock.offsetHeight - 8);
+        const x = Math.min(maxX, Math.max(8, e.clientX - dockDrag.dx));
+        const y = Math.min(maxY, Math.max(8, e.clientY - dockDrag.dy));
+        dock.style.left = `${x}px`;
+        dock.style.top = `${y}px`;
+        dock.style.right = "auto";
+        dock.style.bottom = "auto";
+      });
+      const stopDockDrag = (e) => {
+        if (!dockDrag || (e && e.pointerId !== dockDrag.pointerId)) return;
+        dockDrag = null;
+        dock.classList.remove("dragging");
+      };
+      dock.addEventListener("pointerup", stopDockDrag);
+      dock.addEventListener("pointercancel", stopDockDrag);
+    }
+
+    async function init() {
+      document.getElementById("note").textContent = NOTES[use];
+      wireControls();
+
+      const metaData = await api("/api/meta");
+      paramsByUse = metaData.params || {};
+      renderParams();
+      getMinScore();
+
+      const c = metaData.counts || {};
+      document.getElementById("stats").innerHTML =
+        `<span class="status-dot"></span>${Number(c.cells || 0).toLocaleString()} grid cells · ` +
+        `${Number(c.houses || 0).toLocaleString()} houses · ${Number(c.health || 0).toLocaleString()} health facilities`;
+
+      await loadLayer("boundary");
+      await loadSites();
+    }
+
+    init().catch((err) => {
+      document.getElementById("stats").textContent = `Error loading app: ${err.message}`;
+    });
+  </script>
+</body>
+</html>
